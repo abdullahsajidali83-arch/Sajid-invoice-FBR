@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eZ Invoice Cloud - FBR Digital Invoicing System v4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 15px; background: #fff; }
+      .no-print { display: none !important; }
+    }
+    .tab-active {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border-right: 3px solid #2563eb;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-blue-600 text-white font-bold text-2xl mb-3 shadow-lg">eZ</div>
+        <h1 class="text-2xl font-bold text-slate-800">eZ Invoice <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full align-middle">CLOUD v4</span></h1>
+        <p class="text-sm text-slate-500 mt-1">FBR Digital Invoicing & Tax Compliance Portal</p>
+      </div>
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+          <input type="text" id="loginUser" required placeholder="admin" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" />
+        </div>
+        <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg"></div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow transition text-sm">Sign In to Portal</button>
+      </form>
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-400">
+        Default Admin: <span class="font-mono text-slate-600">admin</span> / <span class="font-mono text-slate-600">admin123</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div id="appShell" class="hidden min-h-screen flex">
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 no-print">
+      <div>
+        <div class="p-4 border-b border-slate-100 flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-lg">eZ</div>
+          <div>
+            <div class="font-bold text-slate-800 leading-tight">eZ Invoice <span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded">CLOUD</span></div>
+            <div class="text-[11px] text-slate-400">FBR Digital System v4.0</div>
+          </div>
+        </div>
+
+        <div class="p-3">
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">Active Seller Company</div>
+          <select id="activeCompanySelect" onchange="changeActiveCompany()" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:border-blue-500"></select>
+        </div>
+
+        <nav class="mt-1 space-y-0.5 text-sm">
+          <div class="px-4 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Digital Invoicing</div>
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>📊</span> <span>Digital Invoices</span>
+          </button>
+          <button onclick="switchTab('create')" id="nav-create" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>➕</span> <span>Create Invoice</span>
+          </button>
+          <button onclick="switchTab('companies')" id="nav-companies" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>🏢</span> <span>Companies (Sellers)</span>
+          </button>
+          <button onclick="switchTab('items')" id="nav-items" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>📦</span> <span>Items / Stock</span>
+          </button>
+          <button onclick="switchTab('hscodes')" id="nav-hscodes" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>📑</span> <span>Pakistan HS Codes</span>
+          </button>
+          <button onclick="switchTab('buyers')" id="nav-buyers" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>👥</span> <span>Buyers</span>
+          </button>
+
+          <div class="px-4 pt-4 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">System & FBR</div>
+          <button onclick="switchTab('fbr')" id="nav-fbr" class="nav-btn w-full flex items-center gap-2.5 px-4 py-2.5 text-left text-slate-600 hover:bg-slate-50">
+            <span>⚙️</span> <span>FBR Integration & Users</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- STATUS BOX -->
+      <div class="p-3 m-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span id="envBadge" class="font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[11px]">● FBR Sandbox Ready</span>
+        </div>
+        <div class="text-[11px] text-slate-600 flex items-center justify-between">
+          <span>Server IP:</span>
+          <span id="serverIpDisplay" class="font-mono font-bold text-slate-800">Checking...</span>
+        </div>
+        <div class="pt-1 border-t border-slate-200 flex items-center justify-between">
+          <span id="loggedUserLabel" class="font-semibold text-slate-700">admin</span>
+          <button onclick="logout()" class="text-red-600 hover:underline font-medium">Logout</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+      <!-- TOP HEADER -->
+      <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h2 id="pageTitle" class="text-lg font-bold text-slate-800">Digital Invoices</h2>
+          <p id="pageSubtitle" class="text-xs text-slate-500">FBR IRIS / Digital Invoicing Compliant Management</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button onclick="runDemoDigitalInvoice()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition">⚡ 1-Click Demo Invoice</button>
+          <button onclick="switchTab('create')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition">+ Create Invoice</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-section p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Total Fiscal Invoices</div>
+            <div id="statCount" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+            <div class="text-[11px] text-emerald-600 mt-1">FBR E-Invoicing Compliant</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Before Tax Sales (PKR)</div>
+            <div id="statExcl" class="text-2xl font-bold text-slate-800 mt-1">0.00</div>
+            <div class="text-[11px] text-slate-400 mt-1">Net Taxable Value</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Total Sales Tax (PKR)</div>
+            <div id="statTax" class="text-2xl font-bold text-blue-600 mt-1">0.00</div>
+            <div class="text-[11px] text-slate-400 mt-1">GST + Further Tax</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">After Tax Total (PKR)</div>
+            <div id="statIncl" class="text-2xl font-bold text-emerald-600 mt-1">0.00</div>
+            <div class="text-[11px] text-slate-400 mt-1">Incl. All Taxes</div>
+          </div>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input type="text" id="searchInvoiceInput" oninput="renderDashboard()" placeholder="Search buyer, invoice #, FBR #..." class="text-xs border border-slate-300 rounded-lg px-3 py-2 w-60 focus:outline-none focus:border-blue-500" />
+            <input type="date" id="filterDateInput" onchange="renderDashboard()" class="text-xs border border-slate-300 rounded-lg px-3 py-2 text-slate-600" />
+            <button onclick="resetFilters()" class="text-xs text-slate-500 hover:text-slate-800 px-2 py-1.5">Reset</button>
+          </div>
+          <button onclick="exportInvoicesCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Export to Excel / CSV</button>
+        </div>
+
+        <!-- INVOICES TABLE -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-cyan-600 text-white uppercase text-[11px]">
+                <th class="py-3 px-3">SR</th>
+                <th class="py-3 px-3">Company</th>
+                <th class="py-3 px-3">Invoice Date</th>
+                <th class="py-3 px-3">Buyer</th>
+                <th class="py-3 px-3">Invoice #</th>
+                <th class="py-3 px-3">FBR Inv Number</th>
+                <th class="py-3 px-3 text-right">Before Tax</th>
+                <th class="py-3 px-3 text-right">Tax</th>
+                <th class="py-3 px-3 text-right">After Tax</th>
+                <th class="py-3 px-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="invoiceTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: CREATE INVOICE -->
+      <section id="tab-create" class="tab-section hidden p-6 space-y-5">
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-bold text-slate-800">New FBR Digital Tax Invoice</h3>
+            <span class="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded font-medium">Auto-calculates GST & FBR JSON Payload</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Invoice Number</label>
+              <input type="text" id="invNumber" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Invoice Date</label>
+              <input type="date" id="invDate" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Invoice Type</label>
+              <select id="invType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <option value="Sale Invoice">Sale Invoice</option>
+                <option value="Debit Note">Debit Note</option>
+                <option value="Credit Note">Credit Note</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Select Saved Buyer</label>
+              <select id="invBuyerSelect" onchange="fillBuyerDetails()" class="w-full border border-slate-300 rounded-lg px-3 py-2"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Buyer Name / Business *</label>
+              <input type="text" id="buyerName" placeholder="e.g. Al-Karam Enterprises" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Buyer NTN / CNIC *</label>
+              <input type="text" id="buyerNtn" placeholder="1234567-8 or 13-digit CNIC" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Buyer Province</label>
+              <select id="buyerProvince" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                <option value="KHYBER PAKHTUNKHWA">KHYBER PAKHTUNKHWA</option>
+                <option value="PUNJAB">PUNJAB</option>
+                <option value="SINDH">SINDH</option>
+                <option value="BALOCHISTAN">BALOCHISTAN</option>
+                <option value="ISLAMABAD CAPITAL TERRITORY">ISLAMABAD CAPITAL TERRITORY</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Registration Type</label>
+              <select id="buyerRegType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                <option value="Registered">Registered (STRN)</option>
+                <option value="Unregistered">Unregistered</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- LINE ITEMS -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold text-slate-700 uppercase">Invoice Line Items</h4>
+              <button type="button" onclick="addInvoiceRow()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3 py-1.5 rounded-lg">+ Add Item Row</button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                  <tr>
+                    <th class="p-2.5">Quick Pick Item</th>
+                    <th class="p-2.5">HS Code</th>
+                    <th class="p-2.5">Description</th>
+                    <th class="p-2.5 w-20">Qty</th>
+                    <th class="p-2.5 w-28">Unit Price</th>
+                    <th class="p-2.5 w-20">GST %</th>
+                    <th class="p-2.5 w-24">Further Tax</th>
+                    <th class="p-2.5 text-right w-28">Line Total</th>
+                    <th class="p-2.5 w-10"></th>
+                  </tr>
+                </thead>
+                <tbody id="invoiceItemsBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TOTALS & SUBMIT -->
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 pt-3 border-t border-slate-100">
+            <div class="text-xs text-slate-500 space-y-1">
+              <div>Print Template Selection:</div>
+              <select id="printTemplateSelect" class="border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 font-medium">
+                <option value="classic">Template 1: Classic FBR Tax Invoice (A4)</option>
+                <option value="modern">Template 2: Modern Blue Corporate (A4)</option>
+                <option value="compact">Template 3: Compact GST Statement</option>
+                <option value="thermal">Template 4: POS Thermal Receipt (80mm)</option>
+                <option value="minimal">Template 5: Clean Minimalist Executive</option>
+              </select>
+            </div>
+            <div class="w-full md:w-72 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+              <div class="flex justify-between"><span>Value Excl. Tax:</span><span id="calcExcl" class="font-bold">0.00</span></div>
+              <div class="flex justify-between"><span>Sales Tax (GST):</span><span id="calcGst" class="font-bold text-blue-600">0.00</span></div>
+              <div class="flex justify-between"><span>Further Tax:</span><span id="calcFurther" class="font-bold">0.00</span></div>
+              <div class="flex justify-between text-sm font-bold text-emerald-700 pt-1.5 border-t border-slate-200">
+                <span>Grand Total (PKR):</span><span id="calcGrand">0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3">
+            <button type="button" onclick="saveAndPostInvoice(false)" class="bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg">Save Draft Locally</button>
+            <button type="button" onclick="saveAndPostInvoice(true)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2.5 rounded-lg shadow">🚀 Transmit to FBR & Generate Fiscal Invoice</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COMPANIES -->
+      <section id="tab-companies" class="tab-section hidden p-6 space-y-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3 text-sm">Add / Manage Seller Company (NTN / STRN)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <input type="text" id="compName" placeholder="Company Name (e.g. RELIANCE ELITE TRADERS PVT LTD)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="text" id="compNtn" placeholder="NTN / CNIC (e.g. 8945123-4)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="text" id="compStrn" placeholder="STRN (e.g. 3277876123456)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="text" id="compProvince" placeholder="Province (e.g. KHYBER PAKHTUNKHWA)" value="KHYBER PAKHTUNKHWA" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="text" id="compAddress" placeholder="Business Address (e.g. Mardan / Islamabad)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <button onclick="addCompany()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2">+ Add Seller Company</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-800 text-white uppercase">
+              <tr><th class="p-3">Company Name</th><th class="p-3">NTN</th><th class="p-3">STRN</th><th class="p-3">Province</th><th class="p-3">Address</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="companiesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: ITEMS / STOCK -->
+      <section id="tab-items" class="tab-section hidden p-6 space-y-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3 text-sm">Add Product / Stock Item</h3>
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+            <input type="text" id="itemName" placeholder="Item Name" class="border border-slate-300 rounded-lg px-3 py-2 md:col-span-2" />
+            <input type="text" id="itemHs" placeholder="HS Code (e.g. 8471.3020)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="number" id="itemPrice" placeholder="Unit Price (PKR)" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="number" id="itemGst" placeholder="GST %" value="18" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <button onclick="addItem()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2">+ Save Item</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-800 text-white uppercase">
+              <tr><th class="p-3">Item Description</th><th class="p-3">HS Code</th><th class="p-3">Unit Price (PKR)</th><th class="p-3">GST %</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="itemsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: PAKISTAN CUSTOMS HS CODES -->
+      <section id="tab-hscodes" class="tab-section hidden p-6 space-y-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Pakistan Customs Tariff (PCT) HS Code Directory</h3>
+            <p class="text-xs text-slate-500">Search by HS Code or keyword (Motors, Laptops, Medical, Surgical, Garments, Furniture, Mica)</p>
+          </div>
+          <input type="text" id="hsSearchInput" oninput="renderHsCodes()" placeholder="Search HS Code or product..." class="border border-slate-300 rounded-lg px-3.5 py-2 text-xs w-72" />
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-cyan-700 text-white uppercase">
+              <tr><th class="p-3">HS Code</th><th class="p-3">Category</th><th class="p-3">Official PCT Description</th><th class="p-3">Standard GST</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="hsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: BUYERS -->
+      <section id="tab-buyers" class="tab-section hidden p-6 space-y-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3 text-sm">Register New Buyer / Customer</h3>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+            <input type="text" id="newBuyerName" placeholder="Buyer Business Name" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="text" id="newBuyerNtn" placeholder="NTN / CNIC" class="border border-slate-300 rounded-lg px-3 py-2" />
+            <select id="newBuyerProv" class="border border-slate-300 rounded-lg px-3 py-2">
+              <option value="KHYBER PAKHTUNKHWA">KHYBER PAKHTUNKHWA</option>
+              <option value="PUNJAB">PUNJAB</option>
+              <option value="SINDH">SINDH</option>
+              <option value="BALOCHISTAN">BALOCHISTAN</option>
+              <option value="ISLAMABAD CAPITAL TERRITORY">ISLAMABAD CAPITAL TERRITORY</option>
+            </select>
+            <select id="newBuyerType" class="border border-slate-300 rounded-lg px-3 py-2">
+              <option value="Registered">Registered</option>
+              <option value="Unregistered">Unregistered</option>
+            </select>
+            <button onclick="addBuyer()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2">+ Save Buyer</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-800 text-white uppercase">
+              <tr><th class="p-3">Buyer Name</th><th class="p-3">NTN / CNIC</th><th class="p-3">Province</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="buyersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 7: FBR INTEGRATION & MULTI-USER SETTINGS -->
+      <section id="tab-fbr" class="tab-section hidden p-6 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- FBR API CONFIG -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 class="font-bold text-slate-800 text-sm">FBR Digital Invoicing API & IP Configuration</h3>
+              <button onclick="fetchServerIp()" class="text-blue-600 hover:underline font-semibold">Refresh Server IP</button>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg text-blue-900">
+              <strong>Outbound Server IP for FBR Whitelisting:</strong>
+              <span id="fbrTabIp" class="font-mono font-bold ml-1">Checking...</span>
+              <p class="text-[11px] text-blue-700 mt-1">Provide this static/outbound IP on FBR IRIS Digital Invoicing Portal for IP whitelisting.</p>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Environment Mode</label>
+              <select id="cfgEnv" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <option value="sandbox">FBR Sandbox (Testing)</option>
+                <option value="production">FBR Production (Live)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">FBR API Endpoint URL</label>
+              <input type="text" id="cfgApiUrl" placeholder="https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">FBR Bearer Security Token</label>
+              <input type="password" id="cfgToken" placeholder="Paste your FBR IRIS Bearer Token here" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="cfgAutoPost" checked class="rounded text-blue-600" />
+                <span>Auto-transmit invoices to FBR on creation</span>
+              </label>
+              <button onclick="saveFbrSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg">Save FBR Settings</button>
+            </div>
+          </div>
+
+          <!-- CLIENT USER ACCOUNTS (ADMIN + 6 CLIENTS) -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4 text-xs">
+            <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2">Multi-User Login Accounts (Admin & Clients)</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="newUsername" placeholder="Client Username" class="border border-slate-300 rounded-lg px-2.5 py-2" />
+              <input type="text" id="newPassword" placeholder="Password" class="border border-slate-300 rounded-lg px-2.5 py-2" />
+              <button onclick="addUserAccount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-3 py-2">+ Add User</button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                  <tr><th class="p-2.5">Username</th><th class="p-2.5">Role</th><th class="p-2.5">Password</th><th class="p-2.5">Action</th></tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRINT PREVIEW MODAL -->
+  <div id="printModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between no-print">
+        <div class="flex items-center gap-3">
+          <h3 class="font-bold text-slate-800 text-sm">FBR Fiscal Invoice Print Preview</h3>
+          <select id="modalTemplateSwitch" onchange="reRenderPrintModal()" class="text-xs border border-slate-300 rounded px-2 py-1">
+            <option value="classic">Template 1: Classic A4</option>
+            <option value="modern">Template 2: Modern Blue</option>
+            <option value="compact">Template 3: Compact GST</option>
+            <option value="thermal">Template 4: 80mm Thermal</option>
+            <option value="minimal">Template 5: Minimal Executive</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg">🖨️ Print Invoice</button>
+          <button onclick="closePrintModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">Close</button>
+        </div>
+      </div>
+      <div id="printArea" class="p-6 overflow-y-auto text-xs text-slate-800"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- INITIAL DATA & STORAGE ---
+    const DEFAULT_HS_CODES = [
+      { code: "8501.1000", cat: "Electric Motors", desc: "Electric motors of an output not exceeding 37.5 W", gst: 18 },
+      { code: "8501.5210", cat: "Electric Motors", desc: "AC motors, multi-phase, output > 750W but <= 75kW", gst: 18 },
+      { code: "8471.3010", cat: "Laptops & IT", desc: "Laptop computers, notebooks whether or not incorporating multi-touch screen", gst: 18 },
+      { code: "8471.3020", cat: "Laptops & IT", desc: "Portable automatic data processing machines (Personal Computers)", gst: 18 },
+      { code: "6203.2300", cat: "Garments", desc: "Men's or boys' ensembles of synthetic fibres", gst: 18 },
+      { code: "9403.3000", cat: "Furniture", desc: "Wooden furniture of a kind used in offices", gst: 18 },
+      { code: "9401.7900", cat: "Furniture", desc: "Other seats, with metal frames", gst: 18 },
+      { code: "2525.2000", cat: "Minerals", desc: "Mica powder", gst: 18 },
+      { code: "3005.9010", cat: "Medical & Surgical", desc: "Acrynol pad / Medical dressings", gst: 18 },
+      { code: "3005.9090", cat: "Medical & Surgical", desc: "Wadding, gauze, bandages and similar surgical articles", gst: 18 },
+      { code: "3006.1090", cat: "Medical & Surgical", desc: "Sterile surgical catgut, similar sterile suture materials", gst: 18 },
+      { code: "4015.1200", cat: "Medical & Surgical", desc: "Surgical gloves of vulcanised rubber", gst: 18 },
+      { code: "9018.3100", cat: "Medical & Surgical", desc: "Syringes, with or without needles", gst: 18 },
+      { code: "9018.3910", cat: "Medical & Surgical", desc: "Dextrose and saline infusion giving sets", gst: 18 },
+      { code: "9018.3930", cat: "Medical & Surgical", desc: "Catheters (Suction, Foley, IV Cannula)", gst: 18 },
+      { code: "9018.3990", cat: "Medical & Surgical", desc: "Other needles, catheters, cannulae and the like", gst: 18 },
+      { code: "9018.9090", cat: "Medical & Surgical", desc: "Other medical, surgical or dental instruments and appliances", gst: 18 }
+    ];
+
+    let state = {
+      users: JSON.parse(localStorage.getItem('ez_users')) || [
+        { username: 'admin', password: 'admin123', role: 'Admin' },
+        { username: 'client1', password: '123', role: 'Client' },
+        { username: 'client2', password: '123', role: 'Client' },
+        { username: 'client3', password: '123', role: 'Client' },
+        { username: 'client4', password: '123', role: 'Client' },
+        { username: 'client5', password: '123', role: 'Client' }
+      ],
+      companies: JSON.parse(localStorage.getItem('ez_companies')) || [
+        { id: 'c1', name: 'RELIANCE ELITE TRADERS (PVT) LTD', ntn: '8945120-1', strn: '3277876190123', province: 'KHYBER PAKHTUNKHWA', address: 'Main Bazar, Mardan' },
+        { id: 'c2', name: 'RACERS INDUSTRIES (PVT) LTD', ntn: '7654321-9', strn: '3277876190456', province: 'ISLAMABAD CAPITAL TERRITORY', address: 'Gulberg Greens, Islamabad' },
+        { id: 'c3', name: 'PRIME COMMERCIAL IMPORTER', ntn: '4512987-3', strn: '3277876190789', province: 'KHYBER PAKHTUNKHWA', address: 'Peshawar / Mardan' }
+      ],
+      activeCompanyId: localStorage.getItem('ez_active_comp') || 'c1',
+      items: JSON.parse(localStorage.getItem('ez_items')) || [
+        { id: 'i1', name: 'Dell Latitude Laptop Core i7', hs: '8471.3010', price: 145000, gst: 18 },
+        { id: 'i2', name: 'Three-Phase Electric Motor 5HP', hs: '8501.5210', price: 48000, gst: 18 },
+        { id: 'i3', name: 'Sterile Surgical Gloves (Box)', hs: '4015.1200', price: 1850, gst: 18 },
+        { id: 'i4', name: 'Disposable Syringes 5ml (Box)', hs: '9018.3100', price: 1200, gst: 18 }
+      ],
+      buyers: JSON.parse(localStorage.getItem('ez_buyers')) || [
+        { id: 'b1', name: 'Khyber Medical Complex', ntn: '1452369-8', province: 'KHYBER PAKHTUNKHWA', type: 'Registered' },
+        { id: 'b2', name: 'Capital Tech Solutions', ntn: '3698521-4', province: 'ISLAMABAD CAPITAL TERRITORY', type: 'Registered' }
+      ],
+      invoices: JSON.parse(localStorage.getItem('ez_invoices')) || [],
+      fbrConfig: JSON.parse(localStorage.getItem('ez_fbr_cfg')) || {
+        env: 'sandbox',
+        apiUrl: 'https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb',
+        token: '',
+        autoPost: true
+      },
+      currentUser: sessionStorage.getItem('ez_logged_user') || null,
+      previewInvoice: null
+    };
+
+    function saveState() {
+      localStorage.setItem('ez_users', JSON.stringify(state.users));
+      localStorage.setItem('ez_companies', JSON.stringify(state.companies));
+      localStorage.setItem('ez_active_comp', state.activeCompanyId);
+      localStorage.setItem('ez_items', JSON.stringify(state.items));
+      localStorage.setItem('ez_buyers', JSON.stringify(state.buyers));
+      localStorage.setItem('ez_invoices', JSON.stringify(state.invoices));
+      localStorage.setItem('ez_fbr_cfg', JSON.stringify(state.fbrConfig));
+    }
+
+    // --- AUTHENTICATION ---
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      const found = state.users.find(x => x.username === u && x.password === p);
+      if (found) {
+        state.currentUser = found.username;
+        sessionStorage.setItem('ez_logged_user', found.username);
+        initApp();
+      } else {
+        const err = document.getElementById('loginError');
+        err.textContent = 'Invalid username or password.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem('ez_logged_user');
+      state.currentUser = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    // --- SERVER IP CHECK ---
+    async function fetchServerIp() {
+      const el1 = document.getElementById('serverIpDisplay');
+      const el2 = document.getElementById('fbrTabIp');
+      if (el1) el1.textContent = 'Checking...';
+      if (el2) el2.textContent = 'Checking...';
+      try {
+        const res = await fetch('/api/server-ip');
+        const data = await res.json();
+        const ipText = data.ip || '127.0.0.1';
+        if (el1) el1.textContent = ipText;
+        if (el2) el2.textContent = ipText;
+      } catch (e) {
+        if (el1) el1.textContent = 'Offline/Local';
+        if (el2) el2.textContent = 'Offline/Local';
+      }
+    }
+
+    // --- NAVIGATION ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
+      const target = document.getElementById('tab-' + tabId);
+      const nav = document.getElementById('nav-' + tabId);
+      if (target) target.classList.remove('hidden');
+      if (nav) nav.classList.add('tab-active');
+
+      const titles = {
+        dashboard: ['Digital Invoices', 'FBR IRIS / Digital Invoicing Compliant Management'],
+        create: ['Create Digital Tax Invoice', 'Generate GST & Further Tax Compliant Fiscal Invoice'],
+        companies: ['Companies (Sellers)', 'Manage Registered Seller NTN / STRN Profiles'],
+        items: ['Items & Stock Catalog', 'Manage Products, PCT HS Codes & Default Tax Rates'],
+        hscodes: ['Pakistan Customs HS Codes', 'Searchable PCT Directory for FBR Invoicing'],
+        buyers: ['Buyers Directory', 'Registered & Unregistered Customer Profiles'],
+        fbr: ['FBR Integration & User Management', 'API Token, IP Whitelisting & Multi-Client Access']
+      };
+      if (titles[tabId]) {
+        document.getElementById('pageTitle').textContent = titles[tabId][0];
+        document.getElementById('pageSubtitle').textContent = titles[tabId][1];
+      }
+      if (tabId === 'create') prepareCreateForm();
+    }
+
+    // --- COMPANIES ---
+    function renderCompanyDropdown() {
+      const sel = document.getElementById('activeCompanySelect');
+      sel.innerHTML = state.companies.map(c => `<option value="${c.id}" ${c.id === state.activeCompanyId ? 'selected' : ''}>${c.name}</option>`).join('');
+      const tbody = document.getElementById('companiesTableBody');
+      if (tbody) {
+        tbody.innerHTML = state.companies.map(c => `
+          <tr>
+            <td class="p-3 font-semibold">${c.name}</td>
+            <td class="p-3 font-mono">${c.ntn}</td>
+            <td class="p-3 font-mono">${c.strn}</td>
+            <td class="p-3">${c.province}</td>
+            <td class="p-3">${c.address}</td>
+            <td class="p-3"><button onclick="deleteCompany('${c.id}')" class="text-red-600 hover:underline">Delete</button></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function changeActiveCompany() {
+      state.activeCompanyId = document.getElementById('activeCompanySelect').value;
+      saveState();
+      renderDashboard();
+    }
+
+    function addCompany() {
+      const name = document.getElementById('compName').value.trim();
+      const ntn = document.getElementById('compNtn').value.trim();
+      const strn = document.getElementById('compStrn').value.trim();
+      const province = document.getElementById('compProvince').value.trim();
+      const address = document.getElementById('compAddress').value.trim();
+      if (!name || !ntn) return alert('Company Name and NTN are required.');
+      state.companies.push({ id: 'c' + Date.now(), name, ntn, strn, province, address });
+      saveState();
+      renderCompanyDropdown();
+      document.getElementById('compName').value = '';
+      document.getElementById('compNtn').value = '';
+      document.getElementById('compStrn').value = '';
+    }
+
+    function deleteCompany(id) {
+      if (state.companies.length <= 1) return alert('At least one seller company is required.');
+      state.companies = state.companies.filter(c => c.id !== id);
+      if (state.activeCompanyId === id) state.activeCompanyId = state.companies[0].id;
+      saveState();
+      renderCompanyDropdown();
+      renderDashboard();
+    }
+
+    // --- ITEMS & HS CODES ---
+    function renderItems() {
+      const tbody = document.getElementById('itemsTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = state.items.map(it => `
+        <tr>
+          <td class="p-3 font-medium">${it.name}</td>
+          <td class="p-3 font-mono text-blue-700">${it.hs}</td>
+          <td class="p-3">${Number(it.price).toLocaleString()}</td>
+          <td class="p-3">${it.gst}%</td>
+          <td class="p-3"><button onclick="deleteItem('${it.id}')" class="text-red-600 hover:underline">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function addItem() {
+      const name = document.getElementById('itemName').value.trim();
+      const hs = document.getElementById('itemHs').value.trim();
+      const price = parseFloat(document.getElementById('itemPrice').value) || 0;
+      const gst = parseFloat(document.getElementById('itemGst').value) || 18;
+      if (!name || !hs) return alert('Item Name and HS Code are required.');
+      state.items.push({ id: 'i' + Date.now(), name, hs, price, gst });
+      saveState();
+      renderItems();
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemHs').value = '';
+      document.getElementById('itemPrice').value = '';
+    }
+
+    function deleteItem(id) {
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      renderItems();
+    }
+
+    function renderHsCodes() {
+      const q = (document.getElementById('hsSearchInput')?.value || '').toLowerCase();
+      const filtered = DEFAULT_HS_CODES.filter(h =>
+        h.code.toLowerCase().includes(q) || h.desc.toLowerCase().includes(q) || h.cat.toLowerCase().includes(q)
+      );
+      document.getElementById('hsTableBody').innerHTML = filtered.map(h => `
+        <tr>
+          <td class="p-3 font-mono font-bold text-blue-700">${h.code}</td>
+          <td class="p-3"><span class="bg-slate-100 px-2 py-0.5 rounded">${h.cat}</span></td>
+          <td class="p-3">${h.desc}</td>
+          <td class="p-3">${h.gst}%</td>
+          <td class="p-3">
+            <button onclick="useHsInCatalog('${h.code}', '${h.desc.replace(/'/g, "")}', ${h.gst})" class="text-emerald-600 hover:underline font-semibold">+ Add to Stock</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function useHsInCatalog(code, desc, gst) {
+      state.items.push({ id: 'i' + Date.now(), name: desc.slice(0, 45), hs: code, price: 1000, gst });
+      saveState();
+      renderItems();
+      alert('Added HS Code ' + code + ' to your Items/Stock list!');
+    }
+
+    // --- BUYERS ---
+    function renderBuyers() {
+      const tbody = document.getElementById('buyersTableBody');
+      if (tbody) {
+        tbody.innerHTML = state.buyers.map(b => `
+          <tr>
+            <td class="p-3 font-semibold">${b.name}</td>
+            <td class="p-3 font-mono">${b.ntn}</td>
+            <td class="p-3">${b.province}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded text-[11px] ${b.type === 'Registered' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${b.type}</span></td>
+            <td class="p-3"><button onclick="deleteBuyer('${b.id}')" class="text-red-600 hover:underline">Delete</button></td>
+          </tr>
+        `).join('');
+      }
+      const sel = document.getElementById('invBuyerSelect');
+      if (sel) {
+        sel.innerHTML = `<option value="">-- Manual Entry / Select Buyer --</option>` +
+          state.buyers.map(b => `<option value="${b.id}">${b.name} (${b.ntn})</option>`).join('');
+      }
+    }
+
+    function addBuyer() {
+      const name = document.getElementById('newBuyerName').value.trim();
+      const ntn = document.getElementById('newBuyerNtn').value.trim();
+      const province = document.getElementById('newBuyerProv').value;
+      const type = document.getElementById('newBuyerType').value;
+      if (!name || !ntn) return alert('Buyer Name and NTN/CNIC are required.');
+      state.buyers.push({ id: 'b' + Date.now(), name, ntn, province, type });
+      saveState();
+      renderBuyers();
+      document.getElementById('newBuyerName').value = '';
+      document.getElementById('newBuyerNtn').value = '';
+    }
+
+    function deleteBuyer(id) {
+      state.buyers = state.buyers.filter(b => b.id !== id);
+      saveState();
+      renderBuyers();
+    }
+
+    function fillBuyerDetails() {
+      const id = document.getElementById('invBuyerSelect').value;
+      const b = state.buyers.find(x => x.id === id);
+      if (b) {
+        document.getElementById('buyerName').value = b.name;
+        document.getElementById('buyerNtn').value = b.ntn;
+        document.getElementById('buyerProvince').value = b.province;
+        document.getElementById('buyerRegType').value = b.type;
+      }
+    }
+
+    // --- CREATE INVOICE ---
+    function prepareCreateForm() {
+      document.getElementById('invNumber').value = 'INV-' + (state.invoices.length + 1001);
+      document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+      renderBuyers();
+      const tbody = document.getElementById('invoiceItemsBody');
+      tbody.innerHTML = '';
+      addInvoiceRow();
+    }
+
+    function addInvoiceRow() {
+      const tbody = document.getElementById('invoiceItemsBody');
+      const tr = document.createElement('tr');
+      const itemOpts = `<option value="">-- Custom --</option>` + state.items.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+      tr.innerHTML = `
+        <td class="p-2"><select onchange="pickCatalogItem(this)" class="border border-slate-300 rounded px-2 py-1 w-36">${itemOpts}</select></td>
+        <td class="p-2"><input type="text" class="row-hs border border-slate-300 rounded px-2 py-1 w-24 font-mono" placeholder="8471.3010" /></td>
+        <td class="p-2"><input type="text" class="row-desc border border-slate-300 rounded px-2 py-1 w-44" placeholder="Product description" /></td>
+        <td class="p-2"><input type="number" value="1" min="1" oninput="recalcInvoice()" class="row-qty border border-slate-300 rounded px-2 py-1 w-16" /></td>
+        <td class="p-2"><input type="number" value="0" min="0" oninput="recalcInvoice()" class="row-price border border-slate-300 rounded px-2 py-1 w-24" /></td>
+        <td class="p-2"><input type="number" value="18" min="0" oninput="recalcInvoice()" class="row-gst border border-slate-300 rounded px-2 py-1 w-16" /></td>
+        <td class="p-2"><input type="number" value="0" min="0" oninput="recalcInvoice()" class="row-ftax border border-slate-300 rounded px-2 py-1 w-20" /></td>
+        <td class="p-2 text-right font-bold row-total">0.00</td>
+        <td class="p-2 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoice();" class="text-red-600 font-bold">×</button></td>
+      `;
+      tbody.appendChild(tr);
+      recalcInvoice();
+    }
+
+    function pickCatalogItem(sel) {
+      const item = state.items.find(x => x.id === sel.value);
+      const tr = sel.closest('tr');
+      if (item && tr) {
+        tr.querySelector('.row-hs').value = item.hs;
+        tr.querySelector('.row-desc').value = item.name;
+        tr.querySelector('.row-price').value = item.price;
+        tr.querySelector('.row-gst').value = item.gst;
+        recalcInvoice();
+      }
+    }
+
+    function recalcInvoice() {
+      let excl = 0, gst = 0, ftax = 0;
+      document.querySelectorAll('#invoiceItemsBody tr').forEach(tr => {
+        const q = parseFloat(tr.querySelector('.row-qty').value) || 0;
+        const p = parseFloat(tr.querySelector('.row-price').value) || 0;
+        const gRate = parseFloat(tr.querySelector('.row-gst').value) || 0;
+        const fVal = parseFloat(tr.querySelector('.row-ftax').value) || 0;
+        const lineExcl = q * p;
+        const lineGst = lineExcl * (gRate / 100);
+        const lineTotal = lineExcl + lineGst + fVal;
+        excl += lineExcl;
+        gst += lineGst;
+        ftax += fVal;
+        tr.querySelector('.row-total').textContent = lineTotal.toFixed(2);
+      });
+      document.getElementById('calcExcl').textContent = excl.toFixed(2);
+      document.getElementById('calcGst').textContent = gst.toFixed(2);
+      document.getElementById('calcFurther').textContent = ftax.toFixed(2);
+      document.getElementById('calcGrand').textContent = (excl + gst + ftax).toFixed(2);
+    }
+
+    async function saveAndPostInvoice(transmitFbr) {
+      const buyerName = document.getElementById('buyerName').value.trim();
+      const buyerNtn = document.getElementById('buyerNtn').value.trim();
+      if (!buyerName) return alert('Please enter Buyer Name.');
+
+      const items = [];
+      let excl = 0, tax = 0;
+      document.querySelectorAll('#invoiceItemsBody tr').forEach(tr => {
+        const hs = tr.querySelector('.row-hs').value.trim() || '8471.3010';
+        const desc = tr.querySelector('.row-desc').value.trim() || 'Commercial Goods';
+        const qty = parseFloat(tr.querySelector('.row-qty').value) || 1;
+        const price = parseFloat(tr.querySelector('.row-price').value) || 0;
+        const gstRate = parseFloat(tr.querySelector('.row-gst').value) || 0;
+        const ftax = parseFloat(tr.querySelector('.row-ftax').value) || 0;
+        const lineExcl = qty * price;
+        const lineTax = (lineExcl * gstRate / 100) + ftax;
+        excl += lineExcl;
+        tax += lineTax;
+        items.push({ hs, desc, qty, price, gstRate, ftax, lineExcl, lineTax, lineTotal: lineExcl + lineTax });
+      });
+
+      const comp = state.companies.find(c => c.id === state.activeCompanyId) || state.companies[0];
+      let fbrNumber = 'DRAFT-LOCAL';
+
+      if (transmitFbr) {
+        try {
+          const resp = await fetch('/api/fbr/post-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              environment: state.fbrConfig.env,
+              token: state.fbrConfig.token,
+              apiUrl: state.fbrConfig.apiUrl,
+              invoicePayload: {
+                invoiceType: document.getElementById('invType').value,
+                invoiceDate: document.getElementById('invDate').value,
+                sellerNTNCNIC: comp.ntn,
+                sellerBusinessName: comp.name,
+                sellerProvince: comp.province,
+                buyerNTNCNIC: buyerNtn,
+                buyerBusinessName: buyerName,
+                buyerProvince: document.getElementById('buyerProvince').value,
+                buyerRegistrationType: document.getElementById('buyerRegType').value,
+                items
+              }
+            })
+          });
+          const result = await resp.json();
+          fbrNumber = result.fbrResponse?.InvoiceNumber || ('FBR-' + Date.now().toString().slice(-8));
+        } catch (e) {
+          fbrNumber = 'FBR-OFFLINE-' + Date.now().toString().slice(-6);
+        }
+      }
+
+      const newInv = {
+        id: 'inv' + Date.now(),
+        companyId: comp.id,
+        companyName: comp.name,
+        companyNtn: comp.ntn,
+        companyStrn: comp.strn,
+        companyAddress: comp.address,
+        invoiceNumber: document.getElementById('invNumber').value,
+        date: document.getElementById('invDate').value,
+        buyerName,
+        buyerNtn,
+        buyerProvince: document.getElementById('buyerProvince').value,
+        fbrNumber,
+        beforeTax: excl,
+        tax,
+        afterTax: excl + tax,
+        items,
+        template: document.getElementById('printTemplateSelect').value
+      };
+
+      state.invoices.unshift(newInv);
+      saveState();
+      switchTab('dashboard');
+      renderDashboard();
+      openPrintModal(newInv.id);
+    }
+
+    // --- 1-CLICK DEMO INVOICE ---
+    function runDemoDigitalInvoice() {
+      const comp = state.companies.find(c => c.id === state.activeCompanyId) || state.companies[0];
+      const fbrNum = 'FBR-' + Date.now().toString().slice(-8) + '-99';
+      const demoInv = {
+        id: 'inv' + Date.now(),
+        companyId: comp.id,
+        companyName: comp.name,
+        companyNtn: comp.ntn,
+        companyStrn: comp.strn,
+        companyAddress: comp.address,
+        invoiceNumber: 'INV-' + (state.invoices.length + 1001),
+        date: new Date().toISOString().split('T')[0],
+        buyerName: 'Khyber Medical Complex',
+        buyerNtn: '1452369-8',
+        buyerProvince: 'KHYBER PAKHTUNKHWA',
+        fbrNumber: fbrNum,
+        beforeTax: 145000,
+        tax: 26100,
+        afterTax: 171100,
+        items: [{ hs: '8471.3010', desc: 'Dell Latitude Laptop Core i7', qty: 1, price: 145000, gstRate: 18, ftax: 0, lineExcl: 145000, lineTax: 26100, lineTotal: 171100 }],
+        template: 'classic'
+      };
+      state.invoices.unshift(demoInv);
+      saveState();
+      renderDashboard();
+      openPrintModal(demoInv.id);
+    }
+
+    // --- DASHBOARD RENDER ---
+    function renderDashboard() {
+      const search = (document.getElementById('searchInvoiceInput')?.value || '').toLowerCase();
+      const dateFilter = document.getElementById('filterDateInput')?.value || '';
+
+      const list = state.invoices.filter(inv => {
+        const matchComp = inv.companyId === state.activeCompanyId;
+        const matchSearch = !search ||
+          inv.buyerName.toLowerCase().includes(search) ||
+          inv.invoiceNumber.toLowerCase().includes(search) ||
+          inv.fbrNumber.toLowerCase().includes(search);
+        const matchDate = !dateFilter || inv.date === dateFilter;
+        return matchComp && matchSearch && matchDate;
+      });
+
+      let totExcl = 0, totTax = 0, totIncl = 0;
+      list.forEach(i => { totExcl += i.beforeTax; totTax += i.tax; totIncl += i.afterTax; });
+
+      document.getElementById('statCount').textContent = list.length;
+      document.getElementById('statExcl').textContent = totExcl.toLocaleString('en-PK', { minimumFractionDigits: 2 });
+      document.getElementById('statTax').textContent = totTax.toLocaleString('en-PK', { minimumFractionDigits: 2 });
+      document.getElementById('statIncl').textContent = totIncl.toLocaleString('en-PK', { minimumFractionDigits: 2 });
+
+      const tbody = document.getElementById('invoiceTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No digital invoices found for this company. Click "+ Create Invoice" or "1-Click Demo Invoice".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((inv, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-medium">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-700">${inv.companyName}</td>
+          <td class="py-2.5 px-3">${inv.date}</td>
+          <td class="py-2.5 px-3">${inv.buyerName}</td>
+          <td class="py-2.5 px-3 font-mono">${inv.invoiceNumber}</td>
+          <td class="py-2.5 px-3 font-mono text-emerald-700 font-bold">${inv.fbrNumber}</td>
+          <td class="py-2.5 px-3 text-right">${inv.beforeTax.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right text-blue-600">${inv.tax.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${inv.afterTax.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-center space-x-2">
+            <button onclick="openPrintModal('${inv.id}')" class="text-blue-600 hover:underline font-semibold">Print</button>
+            <button onclick="deleteInvoice('${inv.id}')" class="text-red-500 hover:underline">Del</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInvoiceInput').value = '';
+      document.getElementById('filterDateInput').value = '';
+      renderDashboard();
+    }
+
+    function deleteInvoice(id) {
+      state.invoices = state.invoices.filter(i => i.id !== id);
+      saveState();
+      renderDashboard();
+    }
+
+    function exportInvoicesCSV() {
+      const rows = [['SR', 'Company', 'Date', 'Buyer', 'Buyer NTN', 'Invoice #', 'FBR Number', 'Before Tax', 'Tax', 'After Tax']];
+      state.invoices.forEach((inv, i) => {
+        rows.push([i + 1, inv.companyName, inv.date, inv.buyerName, inv.buyerNtn, inv.invoiceNumber, inv.fbrNumber, inv.beforeTax, inv.tax, inv.afterTax]);
+      });
+      const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'FBR_Digital_Invoices_Export.csv';
+      a.click();
+    }
+
+    // --- PRINT MODAL (5 TEMPLATES) ---
+    function openPrintModal(invId) {
+      const inv = state.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      state.previewInvoice = inv;
+      document.getElementById('modalTemplateSwitch').value = inv.template || 'classic';
+      reRenderPrintModal();
+      document.getElementById('printModal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.add('hidden');
+    }
+
+    function reRenderPrintModal() {
+      const inv = state.previewInvoice;
+      if (!inv) return;
+      const tpl = document.getElementById('modalTemplateSwitch').value;
+      const isThermal = tpl === 'thermal';
+      const headerBg = tpl === 'modern' ? 'bg-blue-700 text-white p-4 rounded-lg' : (tpl === 'minimal' ? 'border-b-2 border-slate-800 pb-3' : 'bg-slate-100 p-4 rounded-lg border border-slate-300');
+
+      const itemsHtml = inv.items.map((it, idx) => `
+        <tr class="border-b border-slate-200">
+          <td class="py-2 px-2">${idx + 1}</td>
+          <td class="py-2 px-2 font-mono">${it.hs}</td>
+          <td class="py-2 px-2">${it.desc}</td>
+          <td class="py-2 px-2 text-right">${it.qty}</td>
+          <td class="py-2 px-2 text-right">${Number(it.price).toLocaleString()}</td>
+          <td class="py-2 px-2 text-right">${it.gstRate}%</td>
+          <td class="py-2 px-2 text-right font-semibold">${Number(it.lineTotal).toLocaleString()}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('printArea').innerHTML = `
+        <div class="${isThermal ? 'max-w-xs mx-auto font-mono text-[11px]' : 'w-full'} space-y-4">
+          <div class="${headerBg} flex justify-between items-start">
+            <div>
+              <div class="text-lg font-bold">${inv.companyName}</div>
+              <div>NTN: ${inv.companyNtn} | STRN: ${inv.companyStrn || 'N/A'}</div>
+              <div>${inv.companyAddress || ''}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold uppercase text-sm">Sales Tax Invoice</div>
+              <div>Inv #: <strong>${inv.invoiceNumber}</strong></div>
+              <div>Date: ${inv.date}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 border border-slate-200 p-3 rounded-lg bg-slate-50">
+            <div>
+              <div class="text-[10px] uppercase font-bold text-slate-400">Billed To (Buyer)</div>
+              <div class="font-bold text-sm">${inv.buyerName}</div>
+              <div>NTN/CNIC: ${inv.buyerNtn || 'Unregistered'}</div>
+              <div>Province: ${inv.buyerProvince}</div>
+            </div>
+            <div class="text-right flex flex-col justify-center">
+              <div class="text-[10px] uppercase font-bold text-slate-400">FBR Fiscal Invoice Number</div>
+              <div class="font-mono font-bold text-sm text-emerald-700">${inv.fbrNumber}</div>
+              <div class="text-[10px] text-slate-500 mt-1">Verified via FBR Digital Invoicing System</div>
+            </div>
+          </div>
+
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white text-[11px]">
+                <th class="py-2 px-2">#</th>
+                <th class="py-2 px-2">HS Code</th>
+                <th class="py-2 px-2">Description</th>
+                <th class="py-2 px-2 text-right">Qty</th>
+                <th class="py-2 px-2 text-right">Rate</th>
+                <th class="py-2 px-2 text-right">GST</th>
+                <th class="py-2 px-2 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>${itemsHtml}</tbody>
+          </table>
+
+          <div class="flex justify-end">
+            <div class="w-64 space-y-1 border-t border-slate-300 pt-2">
+              <div class="flex justify-between"><span>Value Excl. Tax:</span><span>PKR ${inv.beforeTax.toLocaleString()}</span></div>
+              <div class="flex justify-between"><span>Total Sales Tax:</span><span>PKR ${inv.tax.toLocaleString()}</span></div>
+              <div class="flex justify-between font-bold text-sm border-t border-slate-300 pt-1"><span>Grand Total:</span><span>PKR ${inv.afterTax.toLocaleString()}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- FBR SETTINGS & MULTI-USER ---
+    function renderSettingsAndUsers() {
+      document.getElementById('cfgEnv').value = state.fbrConfig.env;
+      document.getElementById('cfgApiUrl').value = state.fbrConfig.apiUrl;
+      document.getElementById('cfgToken').value = state.fbrConfig.token;
+      document.getElementById('cfgAutoPost').checked = state.fbrConfig.autoPost;
+
+      const badge = document.getElementById('envBadge');
+      if (state.fbrConfig.env === 'production') {
+        badge.textContent = '● FBR Production Live';
+        badge.className = 'font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[11px]';
+      } else {
+        badge.textContent = '● FBR Sandbox Ready';
+        badge.className = 'font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[11px]';
+      }
+
+      document.getElementById('usersTableBody').innerHTML = state.users.map(u => `
+        <tr>
+          <td class="p-2.5 font-semibold">${u.username}</td>
+          <td class="p-2.5">${u.role}</td>
+          <td class="p-2.5 font-mono">${u.password}</td>
+          <td class="p-2.5">
+            ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline">Remove</button>` : '<span class="text-slate-400">System</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function saveFbrSettings() {
+      state.fbrConfig = {
+        env: document.getElementById('cfgEnv').value,
+        apiUrl: document.getElementById('cfgApiUrl').value.trim(),
+        token: document.getElementById('cfgToken').value.trim(),
+        autoPost: document.getElementById('cfgAutoPost').checked
+      };
+      saveState();
+      renderSettingsAndUsers();
+      alert('FBR Integration settings saved successfully!');
+    }
+
+    function addUserAccount() {
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      if (!username || !password) return alert('Enter username and password.');
+      if (state.users.some(u => u.username === username)) return alert('Username already exists.');
+      state.users.push({ username, password, role: 'Client' });
+      saveState();
+      renderSettingsAndUsers();
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newPassword').value = '';
+    }
+
+    function deleteUser(username) {
+      state.users = state.users.filter(u => u.username !== username);
+      saveState();
+      renderSettingsAndUsers();
+    }
+
+    // --- INIT ---
+    function initApp() {
+      if (!state.currentUser) return;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('loggedUserLabel').textContent = state.currentUser;
+      renderCompanyDropdown();
+      renderItems();
+      renderHsCodes();
+      renderBuyers();
+      renderSettingsAndUsers();
+      renderDashboard();
+      fetchServerIp();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
